@@ -1,214 +1,151 @@
+
 import cv2
 import mediapipe as mp
-import time
 
-hands_module = mp.solutions.hands
-draw = mp.solutions.drawing_utils
+class HandTracker:
 
-def count_fingers(hand, side):
-    points = hand.landmark
-    count = 0
+    def __init__(self, camera_index=1):
+        self.camera = cv2.VideoCapture(camera_index)
 
-    if side == "Right":
-        if points[4].x < points[3].x:
-            count += 1
-    else:
-        if points[4].x > points[3].x:
-            count += 1
+        self.hands_module = mp.solutions.hands
 
-    tips = [8, 12, 16, 20]
-    joints = [6, 10, 14, 18]
+        self.hands = self.hands_module.Hands(
+            max_num_hands=2,
+            min_detection_confidence=0.5,
+            min_tracking_confidence=0.5
+        )
 
-    for tip, joint in zip(tips, joints):
-        if points[tip].y < points[joint].y:
-            count += 1
+        self.draw = mp.solutions.drawing_utils
 
-    return count
+        self.previous_counts = {
+            "Left": None,
+            "Right": None
+        }
 
-def game_value(count):
-    if count == 5:
-        return 0
+        self.stable_counts = {
+            "Left": 0,
+            "Right": 0
+        }
 
-    return count
+        self.current_counts = {
+            "Left": None,
+            "Right": None
+        }
 
-camera = cv2.VideoCapture(0)
+        self.positions = {
+            "Left": None,
+            "Right": None
+        }
 
-if not camera.isOpened():
-    print("Unable to open camera.")
-    exit()
+    def count_fingers(self, hand, side):
+        points = hand.landmark
+        count = 0
 
-time.sleep(1)
+        if side == "Right":
+            if points[4].x < points[3].x:
+                count += 1
+        else:
+            if points[4].x > points[3].x:
+                count += 1
 
-left_count = None
-right_count = None
+        tips = [8, 12, 16, 20]
+        joints = [6, 10, 14, 18]
 
-left_previous = None
-right_previous = None
+        for tip, joint in zip(tips, joints):
+            if points[tip].y < points[joint].y:
+                count += 1
 
-left_stable = 0
-right_stable = 0
+        return count
 
-with hands_module.Hands(
-    max_num_hands=2,
-    min_detection_confidence=0.5,
-    min_tracking_confidence=0.5
-) as hands:
+    def game_value(self, count):
+        if count == 5:
+            return 0
 
-    while True:
-        success, frame = camera.read()
+        return count
+
+    def get_hand_position(self, hand):
+        points = hand.landmark
+
+        center_x = sum(points[i].x for i in [0, 5, 9, 13, 17]) / 5
+        center_y = sum(points[i].y for i in [0, 5, 9, 13, 17]) / 5
+
+        return center_x, center_y
+
+    def get_frame(self):
+        success, frame = self.camera.read()
 
         if not success:
-            print("Unable to read frame.")
-            break
+            return None, None
 
         frame = cv2.flip(frame, 1)
 
-        rgb = cv2.cvtColor(
-            frame,
-            cv2.COLOR_BGR2RGB
-        )
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        result = self.hands.process(rgb)
 
-        result = hands.process(rgb)
-
-        hand_values = {
-            "Left": left_count,
-            "Right": right_count
-        }
-
-        detected_hands = {
+        detected = {
             "Left": False,
             "Right": False
         }
 
+        self.positions = {
+            "Left": None,
+            "Right": None
+        }
+
         if result.multi_hand_landmarks:
 
-            for i, (hand, side_info) in enumerate(
-                zip(
-                    result.multi_hand_landmarks,
-                    result.multi_handedness
-                )
+            for hand, side_info in zip(
+                result.multi_hand_landmarks,
+                result.multi_handedness
             ):
 
                 side = side_info.classification[0].label
 
-                count = count_fingers(
-                    hand,
-                    side
-                )
+                count = self.count_fingers(hand, side)
 
-                detected_hands[side] = True
+                detected[side] = True
+                self.positions[side] = self.get_hand_position(hand)
 
-                if side == "Left":
-
-                    if count == left_previous:
-                        left_stable += 1
-                    else:
-                        left_previous = count
-                        left_stable = 1
-
-                    if left_stable >= 5:
-                        left_count = game_value(count)
-
+                if count == self.previous_counts[side]:
+                    self.stable_counts[side] += 1
                 else:
+                    self.previous_counts[side] = count
+                    self.stable_counts[side] = 1
 
-                    if count == right_previous:
-                        right_stable += 1
-                    else:
-                        right_previous = count
-                        right_stable = 1
+                if self.stable_counts[side] >= 5:
+                    self.current_counts[side] = self.game_value(count)
 
-                    if right_stable >= 5:
-                        right_count = game_value(count)
-
-                hand_values[side] = (
-                    left_count
-                    if side == "Left"
-                    else right_count
-                )
-
-                point_style = draw.DrawingSpec(
-                    color=(0, 100, 0),
-                    thickness=3,
-                    circle_radius=4
-                )
-
-                line_style = draw.DrawingSpec(
-                    color=(255, 255, 255),
-                    thickness=2
-                )
-
-                draw.draw_landmarks(
+                self.draw.draw_landmarks(
                     frame,
                     hand,
-                    hands_module.HAND_CONNECTIONS,
-                    point_style,
-                    line_style
+                    self.hands_module.HAND_CONNECTIONS
                 )
-
-                text = f"{side} hand: {hand_values[side]}"
-
-                x = 20
-                y = 50 + i * 50
 
                 cv2.putText(
                     frame,
-                    text,
-                    (x, y),
+                    f"{side}: {self.current_counts[side]}",
+                    (20, 45 if side == "Left" else 85),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    1,
+                    0.8,
                     (255, 255, 255),
                     2
                 )
 
-        if not detected_hands["Left"]:
-            left_previous = None
-            left_stable = 0
-            left_count = None
+        for side in ("Left", "Right"):
+            if not detected[side]:
+                self.previous_counts[side] = None
+                self.stable_counts[side] = 0
+                self.current_counts[side] = None
+                self.positions[side] = None
 
-        if not detected_hands["Right"]:
-            right_previous = None
-            right_stable = 0
-            right_count = None
+        counts = {
+            "Left": self.current_counts["Left"],
+            "Right": self.current_counts["Right"],
+            "positions": self.positions.copy()
+        }
 
-        game_hands = [
-            left_count,
-            right_count
-        ]
+        return frame, counts
 
-        game_text = f"Game state: {game_hands}"
-
-        cv2.putText(
-            frame,
-            game_text,
-            (20, 150),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.9,
-            (50, 255, 100),
-            2
-        )
-
-        if left_count is not None and right_count is not None:
-            status = "READY"
-        else:
-            status = "WAITING"
-
-        cv2.putText(
-            frame,
-            status,
-            (20, 190),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.9,
-            (50, 255, 100),
-            2
-        )
-
-        cv2.imshow(
-            "Sticks Finger Counting",
-            frame
-        )
-
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-            break
-
-camera.release()
-cv2.destroyAllWindows()
+    def close(self):
+        self.camera.release()
+        self.hands.close()
