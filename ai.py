@@ -4,6 +4,7 @@ import random
 
 # Represents the computer player. Easy picks any move at random.
 # Medium and hard look ahead a few moves with alpha-beta search and pick the best one.
+# Medium also slips up now and then, so it can be beaten.
 class AI:
 
     # This method sets which side the AI plays and how hard it is.
@@ -14,13 +15,15 @@ class AI:
 
         self.side = side
 
-        # How many moves ahead each level looks
+        # How many moves ahead each level looks, and how often it plays a random move instead
+        self.slip_chance = 0.0
         if depth == 1:
             self.difficulty = "easy"
             self.depth = 0
         elif depth == 2:
             self.difficulty = "medium"
             self.depth = 2
+            self.slip_chance = 0.25
         else:
             self.difficulty = "hard"
             self.depth = 4
@@ -33,6 +36,9 @@ class AI:
             return None
 
         if self.difficulty == "easy":
+            return random.choice(moves)
+
+        if random.random() < self.slip_chance:
             return random.choice(moves)
 
         best_score = float("-inf")
