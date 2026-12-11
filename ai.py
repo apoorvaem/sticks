@@ -1,13 +1,20 @@
+# The computer player for Sticks.
+
 import random
 
+# Represents the computer player. Easy picks any move at random.
+# Medium and hard look ahead a few moves with alpha-beta search and pick the best one.
 class AI:
 
+    # This method sets which side the AI plays and how hard it is.
+    # depth is the level: 1 easy, 2 medium, 3 hard.
     def __init__(self, side="ai", depth=1):
         if side not in ("player", "ai"):
             raise ValueError("side must be 'player' or 'ai'")
 
         self.side = side
 
+        # How many moves ahead each level looks
         if depth == 1:
             self.difficulty = "easy"
             self.depth = 0
@@ -18,6 +25,7 @@ class AI:
             self.difficulty = "hard"
             self.depth = 4
 
+    # This method picks the AI's move. If a few moves score the same, it picks one of them at random.
     def choose_move(self, game):
         moves = game.get_legal_moves()
 
@@ -59,6 +67,8 @@ class AI:
 
         return random.choice(best_moves)
 
+    # This method scores a game by looking ahead depth moves, assuming both players play their best.
+    # alpha and beta let it skip moves that can't change the answer.
     def alpha_beta(self, game, depth, alpha, beta):
         winner = game.get_winner()
 
@@ -131,6 +141,8 @@ class AI:
 
         return best_score
 
+    # This method scores a game from the AI's side. Higher is better for the AI.
+    # It counts fingers, hands still in, hands it could knock out, and hands in danger.
     def evaluate_state(self, game):
         winner = game.get_winner()
 
@@ -201,6 +213,7 @@ class AI:
             + defensive_score
         )
 
+    # This method counts the attacks that would knock out one of the target's hands.
     def count_kill_opportunities(self, attacker, target):
         count = 0
 
@@ -217,6 +230,7 @@ class AI:
 
         return count
 
+    # This method counts how many of the target's hands could be knocked out next move.
     def count_threatened_hands(self, attacker, target):
         count = 0
 
