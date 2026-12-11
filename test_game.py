@@ -2,6 +2,7 @@
 #
 #   Run:  python -m unittest test_game.py
 
+import random
 import unittest
 
 from game import GameState
@@ -198,12 +199,34 @@ class TestAI(unittest.TestCase):
             move = AI(side="ai", depth=level).choose_move(game)
             self.assertIn(move, game.get_legal_moves())
 
-    # This method checks medium and hard take a move that wins straight away.
+    # This method checks medium and hard take a move that wins straight away
+    # (with medium's slip-ups turned off).
     def test_takes_the_winning_move(self):
         for level in (2, 3):
+            ai = AI(side="ai", depth=level)
+            ai.slip_chance = 0.0
             game = make_game([0, 1], [4, 1], turn="ai")
-            move = AI(side="ai", depth=level).choose_move(game)
-            self.assertEqual(move, Move("attack", source=0, target=1))
+            self.assertEqual(ai.choose_move(game), Move("attack", source=0, target=1))
+
+    # This method checks hard never slips up, and always takes a winning move.
+    def test_hard_never_slips(self):
+        ai = AI(side="ai", depth=3)
+        for _ in range(100):
+            game = make_game([0, 1], [4, 1], turn="ai")
+            self.assertEqual(ai.choose_move(game), Move("attack", source=0, target=1))
+
+    # This method checks medium slips up about a quarter of the time,
+    # by missing a winning move.
+    def test_medium_slips_sometimes(self):
+        random.seed(1)
+        ai = AI(side="ai", depth=2)
+        winning = Move("attack", source=0, target=1)
+        missed = 0
+        for _ in range(400):
+            game = make_game([0, 1], [4, 1], turn="ai")
+            if ai.choose_move(game) != winning:
+                missed += 1
+        self.assertTrue(40 < missed < 160, missed)
 
     # This method checks hard doesn't leave a hand where you can knock it out next turn,
     # when it has a safe move instead.
