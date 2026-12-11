@@ -1,0 +1,4 @@
+Fonts used in the game (both free under the SIL Open Font License, see OFL.txt)
+
+Lora, by Cyreal
+Source Sans 3, by Paul D. Hunt for Adobe
