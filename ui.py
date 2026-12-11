@@ -1,3 +1,9 @@
+# Sticks in a window, with the webcam. This was the first webcam version:
+# you can click the hands, or raise a hand, move it to the middle,
+# then move it left or right to attack.
+#
+#   Run:  python ui.py
+
 import tkinter as tk
 from PIL import Image, ImageTk
 import cv2
@@ -7,6 +13,7 @@ from ai import AI
 from vision.hand_tracking import HandTracker
 from vision.gesture_recognition import GestureRecognizer
 
+# Colours for the window and the hand buttons
 BG = "#1f4d36"
 LIVE_BG = "white"
 LIVE_FG = "black"
@@ -20,6 +27,7 @@ NAV_BG = "#123320"
 NAV_BG_HOVER = "#1a4a2e"
 NAV_FG = "white"
 
+# The name shown for each difficulty level
 DIFFICULTY_NAMES = {
     1: "Easy",
     2: "Medium",
@@ -27,8 +35,11 @@ DIFFICULTY_NAMES = {
 }
 
 
+# Represents the game window: the hands as buttons, the split button, and the camera view.
 class SticksGUI:
 
+    # This method builds the window and starts the camera.
+    # The AI moves first if it won the coin toss.
     def __init__(self, root, difficulty):
         self.root = root
         self.game = GameState()
@@ -48,6 +59,7 @@ class SticksGUI:
         self.root.configure(bg=BG)
         self.root.resizable(False, False)
 
+        # Menu and Quit buttons in the top right
         self.top_bar = tk.Frame(root, bg=BG)
         self.top_bar.pack(fill="x", padx=20, pady=(16, 0))
 
@@ -79,6 +91,7 @@ class SticksGUI:
         )
         self.menu_button.pack(side="right", padx=(0, 14))
 
+        # The title, difficulty, moves left and whose turn it is
         self.title_label = tk.Label(
             root,
             text="Sticks",
@@ -118,6 +131,7 @@ class SticksGUI:
         self.content_frame = tk.Frame(root, bg=BG)
         self.content_frame.pack(fill="both", expand=True, padx=20)
 
+        # The board on the left: the AI's hands, your hands and the split button
         self.board_frame = tk.Frame(
             self.content_frame,
             bg=BG
@@ -203,6 +217,7 @@ class SticksGUI:
         )
         self.message_label.pack(pady=5)
 
+        # The camera view on the right, with what the hand tracking sees
         self.camera_frame = tk.Frame(
             self.content_frame,
             bg=BG
@@ -253,6 +268,7 @@ class SticksGUI:
         if self.game.turn == "ai":
             self.root.after(700, self.ai_turn)
 
+    # This method makes one hand button.
     def create_hand_button(self, parent, command):
         return tk.Button(
             parent,
@@ -268,6 +284,7 @@ class SticksGUI:
             command=command
         )
 
+    # This method opens the camera and starts reading it.
     def start_camera(self):
         try:
             self.tracker = HandTracker(camera_index=1)
@@ -288,6 +305,8 @@ class SticksGUI:
                 text=f"Camera error:\n{error}"
             )
 
+    # This method reads one camera frame, checks your hand gestures, and shows the frame.
+    # It runs again every 30 milliseconds.
     def update_camera(self):
         if not self.camera_active or self.tracker is None:
             return
@@ -304,6 +323,7 @@ class SticksGUI:
 
             expected = self.game.player
 
+            # On your turn, your gestures can make an attack
             if self.game.turn == "player" and not self.ai_thinking:
 
                 recognition = self.recognizer.update(
@@ -352,6 +372,7 @@ class SticksGUI:
                 )
             )
 
+            # Show the camera frame in the window
             frame = cv2.cvtColor(
                 frame,
                 cv2.COLOR_BGR2RGB
@@ -379,6 +400,7 @@ class SticksGUI:
             )
             self.camera_active = False
 
+    # This method stops reading the camera and closes it.
     def stop_camera(self):
         self.camera_active = False
 
@@ -386,6 +408,7 @@ class SticksGUI:
             self.tracker.close()
             self.tracker = None
 
+    # This method sets how a hand button looks: out, selected, or normal.
     def style_hand_button(self, button, value, selected=False):
         label = "Left" if button in (
             self.ai_left_button,
@@ -420,6 +443,7 @@ class SticksGUI:
                 highlightthickness=0
             )
 
+    # This method updates the hands, the moves left, and which buttons can be pressed.
     def update_display(self):
         self.moves_label.config(
             text=f"Moves remaining: {self.game.max_turns - self.game.turn_count}"
@@ -472,6 +496,7 @@ class SticksGUI:
             self.turn_label.config(text="AI turn")
             self.disable_all_buttons()
 
+    # This method stops every button from being pressed.
     def disable_all_buttons(self):
         for button in (
             self.player_left_button,
@@ -482,6 +507,7 @@ class SticksGUI:
         ):
             button.config(state="disabled")
 
+    # This method picks one of your hands to attack with. Clicking it again unpicks it.
     def select_player_hand(self, hand):
         if self.game.turn != "player" or self.ai_thinking:
             return
@@ -498,6 +524,7 @@ class SticksGUI:
 
         self.update_display()
 
+    # This method attacks one of the AI's hands with the hand you picked.
     def attack_selected_hand(self, target):
         if self.selected_hand is None:
             self.message_label.config(
@@ -531,6 +558,7 @@ class SticksGUI:
 
         self.after_player_move()
 
+    # This method checks for the end of the game after your move, or lets the AI go next.
     def after_player_move(self):
         self.update_display()
 
@@ -541,6 +569,7 @@ class SticksGUI:
         else:
             self.root.after(700, self.ai_turn)
 
+    # This method opens a small window with every split you can make.
     def show_split_options(self):
         if self.game.turn != "player" or self.ai_thinking:
             return
@@ -574,6 +603,7 @@ class SticksGUI:
                 command=lambda move=move: self.make_split(move, window)
             ).pack(pady=6)
 
+    # This method makes the split you picked.
     def make_split(self, move, window):
         if not self.game.apply_move(move):
             return
@@ -584,6 +614,7 @@ class SticksGUI:
         self.message_label.config(text="")
         self.after_player_move()
 
+    # This method makes the AI's move and says what it did.
     def ai_turn(self):
         if self.game.turn != "ai":
             return
@@ -623,11 +654,13 @@ class SticksGUI:
         else:
             self.root.after(1200, self.enable_player_turn)
 
+    # This method gives the turn back to you.
     def enable_player_turn(self):
         self.ai_thinking = False
         self.recognizer.reset()
         self.update_display()
 
+    # This method shows who won.
     def finish_game(self):
         winner = self.game.get_winner()
 
@@ -637,6 +670,7 @@ class SticksGUI:
 
         self.disable_all_buttons()
 
+    # This method shows that the game ended in a draw.
     def finish_draw(self):
         self.turn_label.config(text="Draw!")
         self.message_label.config(
@@ -644,6 +678,7 @@ class SticksGUI:
         )
         self.disable_all_buttons()
 
+    # This method goes back to the start screen.
     def go_to_menu(self):
         self.stop_camera()
 
@@ -652,11 +687,13 @@ class SticksGUI:
 
         build_start_screen(self.root)
 
+    # This method closes the game.
     def quit_game(self):
         self.stop_camera()
         self.root.destroy()
 
 
+# This method opens a window with the rules.
 def show_game_rules(root):
     window = tk.Toplevel(root)
     window.title("Game Rules")
@@ -706,6 +743,7 @@ def show_game_rules(root):
     ).pack(pady=20)
 
 
+# This method makes the start screen: the title, the difficulty buttons and the rules button.
 def build_start_screen(root):
     root.title("Sticks")
     root.geometry("500x500")
@@ -728,6 +766,7 @@ def build_start_screen(root):
         bg=BG
     ).pack(pady=(0, 30))
 
+    # This method clears the start screen and starts a game at a difficulty.
     def start_selected_game(difficulty):
         for widget in root.winfo_children():
             widget.destroy()
@@ -756,6 +795,7 @@ def build_start_screen(root):
     ).pack(pady=(28, 0))
 
 
+# This method opens the window and shows the start screen.
 def start_game():
     root = tk.Tk()
     build_start_screen(root)
