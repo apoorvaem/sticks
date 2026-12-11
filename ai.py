@@ -18,11 +18,7 @@ class AI:
             self.difficulty = "hard"
             self.depth = 4
 
-        self.nodes_searched = 0
-
     def choose_move(self, game):
-        self.nodes_searched = 0
-
         moves = game.get_legal_moves()
 
         if not moves:
@@ -63,63 +59,7 @@ class AI:
 
         return random.choice(best_moves)
 
-    def minimax(self, game, depth):
-        self.nodes_searched += 1
-
-        winner = game.get_winner()
-
-        if winner is not None or depth == 0:
-            return self.evaluate_state(game)
-
-        moves = game.get_legal_moves()
-
-        if not moves:
-            return self.evaluate_state(game)
-
-        if game.turn == self.side:
-            best_score = float("-inf")
-
-            for move in moves:
-                new_game = game.copy()
-
-                if not new_game.apply_move(move):
-                    continue
-
-                score = self.minimax(
-                    new_game,
-                    depth - 1
-                )
-
-                best_score = max(
-                    best_score,
-                    score
-                )
-
-            return best_score
-
-        best_score = float("inf")
-
-        for move in moves:
-            new_game = game.copy()
-
-            if not new_game.apply_move(move):
-                continue
-
-            score = self.minimax(
-                new_game,
-                depth - 1
-            )
-
-            best_score = min(
-                best_score,
-                score
-            )
-
-        return best_score
-
     def alpha_beta(self, game, depth, alpha, beta):
-        self.nodes_searched += 1
-
         winner = game.get_winner()
 
         if winner is not None or depth == 0:
