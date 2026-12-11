@@ -1,5 +1,10 @@
+# Turns hand movements into attacks. Used by ui.py.
+
+# Represents the attack gesture: raise one hand to pick it, move it to the middle,
+# then move it to the left or right edge and hold it there to attack that hand.
 class GestureRecognizer:
 
+    # This method starts at the first step, picking a hand.
     def __init__(self):
         self.stage = "select"
         self.selected_hand = None
@@ -8,6 +13,7 @@ class GestureRecognizer:
         self.target = None
         self.last_action = None
 
+    # This method goes back to the first step.
     def reset(self):
         self.stage = "select"
         self.selected_hand = None
@@ -16,6 +22,8 @@ class GestureRecognizer:
         self.target = None
         self.last_action = None
 
+    # This method checks the hands for one frame and moves the gesture along.
+    # It gives back whether an attack is ready, the attack, and a message for the screen.
     def update(self, counts, positions, expected):
 
         left = counts["Left"]
@@ -29,6 +37,7 @@ class GestureRecognizer:
                 "message": "Show both hands."
             }
 
+        # Your fingers have to match your hands in the game first
         if left != expected[0] or right != expected[1]:
             self.reset()
             return {
@@ -47,6 +56,7 @@ class GestureRecognizer:
                 "message": "Show both hands."
             }
 
+        # Step 1: the higher hand is the one you pick
         if self.stage == "select":
 
             left_y = left_position[1]
@@ -77,6 +87,7 @@ class GestureRecognizer:
 
         x, y = positions[selected_side]
 
+        # Step 2: move the picked hand to the middle
         if self.stage == "center":
 
             if 0.35 <= x <= 0.65:
@@ -99,6 +110,7 @@ class GestureRecognizer:
                 "message": "Move your selected hand to the centre."
             }
 
+        # Step 3: move to the left or right edge, and hold it there
         if self.stage == "target":
 
             if x <= 0.25:

@@ -1,9 +1,14 @@
+# Reads the webcam and counts the fingers on each hand. Used by ui.py.
+
 
 import cv2
 import mediapipe as mp
 
+# Represents the webcam and the hand tracking.
+# It counts the fingers up on each hand and finds where each hand is.
 class HandTracker:
 
+    # This method opens the camera and sets up MediaPipe to find up to two hands.
     def __init__(self, camera_index=1):
         self.camera = cv2.VideoCapture(camera_index)
 
@@ -17,6 +22,7 @@ class HandTracker:
 
         self.draw = mp.solutions.drawing_utils
 
+        # A count has to stay the same for a few frames before it is used
         self.previous_counts = {
             "Left": None,
             "Right": None
@@ -37,6 +43,7 @@ class HandTracker:
             "Right": None
         }
 
+    # This method counts the fingers up on one hand, thumb included.
     def count_fingers(self, hand, side):
         points = hand.landmark
         count = 0
@@ -57,12 +64,14 @@ class HandTracker:
 
         return count
 
+    # This method turns a finger count into a game value: five fingers means the hand is out.
     def game_value(self, count):
         if count == 5:
             return 0
 
         return count
 
+    # This method gives the middle of a hand's palm, from 0 to 1 across and down the picture.
     def get_hand_position(self, hand):
         points = hand.landmark
 
@@ -71,6 +80,8 @@ class HandTracker:
 
         return center_x, center_y
 
+    # This method reads one camera frame, finds the hands, counts their fingers,
+    # and draws the tracking on the frame. It gives back the frame and the counts.
     def get_frame(self):
         success, frame = self.camera.read()
 
@@ -112,6 +123,7 @@ class HandTracker:
                     self.previous_counts[side] = count
                     self.stable_counts[side] = 1
 
+                # Only use a count once it has held for five frames
                 if self.stable_counts[side] >= 5:
                     self.current_counts[side] = self.game_value(count)
 
@@ -131,6 +143,7 @@ class HandTracker:
                     2
                 )
 
+        # Forget any hand that wasn't seen this frame
         for side in ("Left", "Right"):
             if not detected[side]:
                 self.previous_counts[side] = None
@@ -146,6 +159,7 @@ class HandTracker:
 
         return frame, counts
 
+    # This method closes the camera and the hand tracking.
     def close(self):
         self.camera.release()
         self.hands.close()
