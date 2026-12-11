@@ -1,14 +1,21 @@
+# Sticks in the Terminal. You type the number of the move you want.
+#
+#   Run:  python main.py
+
 import os
 
 from game import GameState
 from ai import AI
 
+# This method clears the Terminal.
 def clear_screen():
     os.system("cls" if os.name == "nt" else "clear")
 
+# This method gives the name of a hand: 0 is Left, 1 is Right.
 def hand_name(hand):
     return "Left" if hand == 0 else "Right"
 
+# This method prints both players' hands and whose turn it is.
 def display_game(game):
     clear_screen()
 
@@ -20,6 +27,7 @@ def display_game(game):
     print(f"TURN: {game.turn.upper()}")
     print()
 
+# This method writes a move out in words.
 def describe_move(move):
     if move.move_type == "attack":
         source = hand_name(move.source)
@@ -31,6 +39,7 @@ def describe_move(move):
 
     return f"Split into Left [{left}], Right [{right}]"
 
+# This method asks which difficulty to play.
 def choose_difficulty():
     print("STICKS")
     print()
@@ -54,6 +63,7 @@ def choose_difficulty():
 
         print("Please enter 1, 2, or 3.")
 
+# This method lists your moves and asks which one you want.
 def choose_player_move(game):
     moves = game.get_legal_moves()
 
@@ -79,6 +89,7 @@ def choose_player_move(game):
 
         print("Please choose one of the listed moves.")
 
+# This method plays one game, taking turns with the AI until someone wins.
 def play_game(difficulty):
     game = GameState()
     ai = AI(side="ai", depth=difficulty)
@@ -124,6 +135,7 @@ def play_game(difficulty):
     print()
     input("Press Enter to exit...")
 
+# This method asks for a difficulty, then plays a game.
 def main():
     difficulty = choose_difficulty()
     play_game(difficulty)
