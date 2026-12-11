@@ -1,10 +1,15 @@
+# The rules of Sticks.
+
 import copy
 import random
 
 from move import Move
 
+# Represents one game of Sticks. Each player has two hands, [left, right],
+# and each hand holds 0 to 4 fingers. A hand with 0 fingers is out.
 class GameState:
 
+    # This method starts a new game: one finger on every hand, and a random player goes first.
     def __init__(self):
         self.player = [1, 1]
         self.ai = [1, 1]
@@ -14,13 +19,18 @@ class GameState:
         else:
             self.turn = "ai"
 
+        # The game is a draw after this many turns
         self.turn_count = 0
         self.max_turns = 100
 
+    # This method gives a full copy of the game, so the AI can try moves on it.
     def copy(self):
         return copy.deepcopy(self)
 
+    # This method works out what both players' hands would be after a move,
+    # without changing the game. It gives None if the move isn't allowed.
     def get_resulting_state(self, move):
+        # An attack adds the attacking hand's fingers to the target hand
         if move.move_type == "attack":
             if move.source not in (0, 1):
                 return None
@@ -43,6 +53,7 @@ class GameState:
 
             new_value = target[move.target] + attacker[move.source]
 
+            # Five or more fingers knocks the hand out
             if new_value >= 5:
                 new_value = 0
 
@@ -60,6 +71,7 @@ class GameState:
                 tuple(new_ai)
             )
 
+        # A split shares your fingers between your two hands in a new way
         if move.move_type == "split":
             if move.new_hands is None:
                 return None
@@ -97,6 +109,7 @@ class GameState:
 
         return None
 
+    # This method lists every move the player whose turn it is can make.
     def get_legal_moves(self):
         moves = []
 
@@ -107,6 +120,7 @@ class GameState:
             attacker = self.ai
             target = self.player
 
+        # Every attack from a hand that is in, onto a hand that is in
         for attack_hand in range(2):
             for target_hand in range(2):
                 if attacker[attack_hand] == 0:
@@ -123,6 +137,7 @@ class GameState:
                     )
                 )
 
+        # Every split that keeps the same number of fingers and changes something
         total = attacker[0] + attacker[1]
 
         for left in range(5):
@@ -143,6 +158,7 @@ class GameState:
 
         return moves
 
+    # This method gives who has won ("player" or "ai"), or None if nobody has yet.
     def get_winner(self):
         if self.player == [0, 0]:
             return "ai"
@@ -152,15 +168,19 @@ class GameState:
 
         return None
 
+    # This method tells whether the game has run out of turns with no winner.
     def is_draw(self):
         return self.turn_count >= self.max_turns and self.get_winner() is None
 
+    # This method hands the turn to the other player.
     def switch_turns(self):
         if self.turn == "player":
             self.turn = "ai"
         else:
             self.turn = "player"
 
+    # This method makes an attack for the player whose turn it is.
+    # It gives False if the attack isn't allowed.
     def attack_on_turn(self, attack_hand, target_hand):
         move = Move(
             "attack",
@@ -183,6 +203,8 @@ class GameState:
 
         return True
 
+    # This method makes a split for the player whose turn it is.
+    # It gives False if the split isn't allowed.
     def split(self, left_num, right_num):
         move = Move(
             "split",
@@ -204,6 +226,7 @@ class GameState:
 
         return True
 
+    # This method makes any move, attack or split. It gives False if the move isn't allowed.
     def apply_move(self, move):
         if move.move_type == "attack":
             return self.attack_on_turn(
