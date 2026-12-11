@@ -1,0 +1,44 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cbpgh5jvsiv4s"
+path.s3tc="res://.godot/imported/cocoa_mug_NormalGL_0f19c143-1720-4b55-87b7-72ec4d7580a0.png-9bbaa91d20d1c0c12a92e87effd05049.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "ce407a0a8dcf9a7f11104c928654164e"
+}
+
+[deps]
+
+source_file="res://props/cocoa_mug_NormalGL_0f19c143-1720-4b55-87b7-72ec4d7580a0.png"
+dest_files=["res://.godot/imported/cocoa_mug_NormalGL_0f19c143-1720-4b55-87b7-72ec4d7580a0.png-9bbaa91d20d1c0c12a92e87effd05049.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=1
+roughness/src_normal="res://props/cocoa_mug_NormalGL_0f19c143-1720-4b55-87b7-72ec4d7580a0.png"
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
