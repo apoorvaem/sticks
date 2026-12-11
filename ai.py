@@ -60,7 +60,9 @@ class AI:
             elif score == best_score:
                 best_moves.append(move)
 
-            alpha = max(alpha, best_score)
+            # Skip moves that can't at least tie the best one. One below the best score,
+            # so a move that only ties still gets its true score and can be picked too.
+            alpha = max(alpha, best_score - 1)
 
         if not best_moves:
             return None
